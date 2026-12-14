@@ -3,6 +3,7 @@ package crmcli
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"strconv"
 	"strings"
 	"time"
@@ -62,6 +63,15 @@ func agentValidate(op catalog.Operation, in CallInput) error {
 				return agentInvalid(op, field, reason)
 			}
 		case "string":
+			if pattern, ok := s["pattern"].(string); ok {
+				match, e := regexp.MatchString(pattern, v)
+				if e != nil {
+					return agentInvalid(op, field, "cannot verify catalog pattern")
+				}
+				if !match {
+					return agentInvalid(op, field, "expected format "+pattern)
+				}
+			}
 			if s["format"] == "date-time" || s["format"] == "date" {
 				layout := time.RFC3339Nano
 				if s["format"] == "date" {

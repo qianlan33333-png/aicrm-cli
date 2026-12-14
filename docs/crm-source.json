@@ -2,7 +2,7 @@
   "schema_version": 1,
   "cli_repository": "https://github.com/qianlan33333-png/aicrm-cli.git",
   "source_repository": "https://github.com/qianlan33333-png/AI-CRM-v4.git",
-  "payload_sha256": "a441401a2b94748be7a043d6c8a97415f03e1b9893d925bfbed027c798fc4d1e",
+  "payload_sha256": "0b2a44149804f1e729179a10ff588e576545d56c87e8ddcca47740409b4e837c",
   "files": [
     {
       "source": "cmd/aicrm-cli/main.go",
@@ -142,7 +142,7 @@
     {
       "source": "internal/crmcli/agent_docs.go",
       "destination": "internal/crmcli/agent_docs.go",
-      "sha256": "5e4541070720f792de6f28cb985e272dfbff9f0bdf7acb9659b2bf8123596cdf"
+      "sha256": "0c276a1fd9703ae89638b14e2eb965072f383ba66134724acfe601d366856f89"
     },
     {
       "source": "internal/crmcli/agent_result.go",
@@ -152,12 +152,12 @@
     {
       "source": "internal/crmcli/agent_test.go",
       "destination": "internal/crmcli/agent_test.go",
-      "sha256": "4089d80c9d4a201b720a0efc7411600fa087165a73ccc591b6d7dec42f913503"
+      "sha256": "5a1c2f9b05623bc866ab209e9afa53c9519f1d6bd4209a4915ae0761077afab5"
     },
     {
       "source": "internal/crmcli/agent_validate.go",
       "destination": "internal/crmcli/agent_validate.go",
-      "sha256": "2c79d090b38a3a0d065fdd7934fde3de2c34c3d11c22d660f3b1b63a4c1dfca0"
+      "sha256": "f20686029964e81af6289b5203f95e4869bfc5b04527d15004fe0fed7ee16d36"
     },
     {
       "source": "internal/crmcli/archive_facts_cli_test.go",
@@ -460,6 +460,6 @@
       "sha256": "6021b275fd61655a7265ec75195b410db950aa9808bc54edcae857b6a020f693"
     }
   ],
-  "source_head": "273a3af14ccac31f15986c186318d79540c4e852",
-  "source_tree": "1fed380af2009a7416bf73c02512d1c2de99aa88"
+  "source_head": "233fd59db5381cdc483b3db4f80fa68602c419d4",
+  "source_tree": "2079f5f2bb9783e75fa44d7a6efc07b16e065587"
 }

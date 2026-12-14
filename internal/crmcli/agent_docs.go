@@ -196,7 +196,7 @@ func agentDescription(op catalog.Operation) map[string]any {
 			s = resolved
 		}
 		spec := map[string]any{}
-		for _, k := range []string{"type", "minimum", "maximum", "minLength", "maxLength", "enum", "default", "format"} {
+		for _, k := range []string{"type", "minimum", "maximum", "minLength", "maxLength", "enum", "default", "format", "pattern", "writeOnly"} {
 			if v, ok := s[k]; ok {
 				spec[k] = v
 			}

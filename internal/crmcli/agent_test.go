@@ -294,3 +294,22 @@ func TestAgentTagOwnerBounds(t *testing.T) {
 		run(0, "{\"customer_ids\":[1],\"add_tag_ids\":"+string(a)+"}", "fixture-key")
 	}
 }
+
+func TestAgentPhonePattern(t *testing.T) {
+	var doc struct {
+		Inputs map[string]struct {
+			Pattern   string
+			WriteOnly bool
+		}
+	}
+	if json.Unmarshal([]byte(runAgent(t, 0, "", "docs", "operation", customersOp, "--view", "agent")), &doc) != nil || doc.Inputs["query.phone"].Pattern == "" || !doc.Inputs["query.phone"].WriteOnly {
+		t.Fatal("phone constraints missing")
+	}
+	for _, v := range []string{"abcdefghijk", "12000000000", "1390000000", "1390000000x"} {
+		out := runAgent(t, 2, "", "invoke", customersOp, "--query", "phone="+v, "--view", "agent", "--dry-run")
+		if !strings.Contains(out, "query.phone") || strings.Contains(out, v) {
+			t.Fatal("expected redacted phone error")
+		}
+	}
+	runAgent(t, 0, "", "invoke", customersOp, "--query", "phone=13900000000", "--view", "agent", "--dry-run")
+}
