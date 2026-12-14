@@ -3,7 +3,6 @@ package crmcli
 import (
 	"encoding/json"
 	"reflect"
-	"sort"
 	"strconv"
 
 	catalog "github.com/qianlan33333-png/aicrm-cli/internal/clicatalog/port"
@@ -11,10 +10,17 @@ import (
 
 // Continuations are query deltas, never replacements for the original filters.
 // No query values or credentials are copied into diagnostic messages.
-func agentPage(kind string, m map[string]any, q map[string]string) (map[string]string, bool) {
+func agentPage(id, kind string, m map[string]any, q map[string]string) (map[string]string, bool) {
 	switch kind {
 	case "cursor":
 		v, exists := m["next_cursor"]
+		// customer/app.Page uses omitempty for an exhausted cursor. Do not
+		// generalize omission to APIs that require a cursor even on the last page.
+		if !exists && id == customersOp {
+			_, hasTotal := m["total"].(json.Number)
+			_, hasEstimate := m["total_is_estimate"].(bool)
+			return nil, hasTotal && hasEstimate
+		}
 		if !exists {
 			return nil, false
 		}
@@ -71,6 +77,10 @@ func agentPage(kind string, m map[string]any, q map[string]string) (map[string]s
 
 func agentEvidence(id string, m map[string]any, q map[string]string) map[string]any {
 	evidence := map[string]any{"source": "crm", "interpretation": agentGuides[id].Rule}
+	if id == refundsOp {
+		evidence["source"] = "local_refunds"
+		evidence["refund_amount_total_unit"] = "currency_minor_units"
+	}
 	if id == statusOp {
 		evidence["outcome_unknown_count"] = m["outcome_unknown_count"]
 		_, ok := m["recipients"].([]any)
@@ -134,12 +144,22 @@ func agentResult(op catalog.Operation, in CallInput, raw map[string]any, httpSta
 		subject["customer_id"] = v
 	}
 	scope := map[string]any{"kind": "response"}
-	filters := []string{}
-	for k := range in.Query {
-		filters = append(filters, k)
+	// Allow only business references and bounded selectors. Free text, phone,
+	// cursor values and scoped external identities are never mirrored here.
+	filters := map[string]string{}
+	for k, v := range in.Query {
+		switch k {
+		case "order_no", "provider", "customer_id", "product_id", "channel_id", "limit", "offset", "live", "created_from", "created_to", "start_at", "end_at", "watermark", "after_at", "after_id", "chat_type", "direction", "status", "include_archived":
+			filters[k] = v
+		default:
+			filters[k] = "[redacted]"
+		}
 	}
-	sort.Strings(filters)
-	scope["filter_fields"] = filters
+	scope["filters"] = filters
+	if op.ID == refundsOp && in.Query["order_no"] != "" {
+		subject["merchant_order_no"] = in.Query["order_no"]
+		subject["provider"] = in.Query["provider"]
+	}
 	var next any
 	if len(g.Next) > 0 {
 		next = g.Next
@@ -159,7 +179,7 @@ func agentResult(op catalog.Operation, in CallInput, raw map[string]any, httpSta
 		if ok {
 			scope["rows"] = len(rows)
 		}
-		delta, valid = agentPage(g.Page, m, in.Query)
+		delta, valid = agentPage(op.ID, g.Page, m, in.Query)
 		valid = valid && ok && evidence["ambiguous_rows"] != true
 		if delta != nil && len(rows) == 0 {
 			valid = false
@@ -194,6 +214,9 @@ func agentRecovery(err *Failure) string {
 	case "authentication":
 		return "Check auth status for the original profile. Do not switch credentials."
 	case "permission":
+		if err.Status == 403 {
+			return "Check auth can-i for this resource. Do not switch identity."
+		}
 		return "Inspect the identity required by docs operation. Do not switch credentials."
 	case "configuration":
 		return "Inspect profile list and select the intended profile."
@@ -207,8 +230,7 @@ func agentRecovery(err *Failure) string {
 	switch err.Status {
 	case 401:
 		return "Check auth status for the original profile."
-	case 403:
-		return "Check auth can-i for this resource. Do not switch identity."
+
 	case 409:
 		return "Read current resource and version before deciding."
 	}

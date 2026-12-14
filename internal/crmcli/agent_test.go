@@ -34,6 +34,18 @@ func TestAgentDiscovery(t *testing.T) {
 			if !ok || target.Binding == nil || target.Binding.Method != "GET" || target.Binding.Auth != op.Binding.Auth {
 				t.Fatal(id, next)
 			}
+			targetFields := agentDescription(target)["inputs"].(map[string]any)
+			for input := range next.Inputs {
+				if targetFields[input] == nil {
+					t.Fatal("invalid destination", id, next.Operation, input)
+				}
+			}
+		}
+		fields := agentDescription(op)["inputs"].(map[string]any)
+		for field := range g.Source {
+			if !strings.HasPrefix(field, "body.") && fields[field] == nil {
+				t.Fatal("invalid source", id, field)
+			}
 		}
 		b := runAgent(t, 0, "", "docs", "operation", id, "--view", "agent")
 		if !strings.Contains(b, g.Purpose) || strings.Contains(b, "definitions") {
@@ -49,8 +61,25 @@ func TestAgentDiscovery(t *testing.T) {
 	}
 }
 
+func TestAgentCustomerPageAndTagSource(t *testing.T) {
+	customer, _ := catalog.Find(customersOp)
+	page := map[string]any{"items": []any{map[string]any{"customer_id": json.Number("42")}}, "total": json.Number("1"), "total_is_estimate": false}
+	out, _, ok := agentResult(customer, CallInput{}, page, 200)
+	if !ok || out["scope"].(map[string]any)["complete"] != true {
+		t.Fatal(out)
+	}
+	if _, ok = agentPage(receiptsOp, "cursor", page, nil); ok {
+		t.Fatal("missing receipt cursor accepted")
+	}
+	runAgent(t, 0, "", "invoke", tagHistoryOp, "--param", "customer_id=42", "--view", "agent", "--dry-run")
+	runAgent(t, 2, "", "invoke", contactsOp, "--param", "channel_id=4", "--query", "limit=51", "--view", "agent", "--dry-run")
+	runAgent(t, 2, "{\"customer_ids\":[42],\"add_tag_ids\":[1]}", "invoke", tagSubmitOp, "--input", "-", "--idempotency-key", "invalid key", "--view", "agent", "--dry-run")
+}
+
 func TestAgentLocalChecks(t *testing.T) {
 	for _, tc := range []struct{ id, args, want string }{
+		{archiveOp, "--param customer_id=42 --query start_at=invalid", "query.start_at"},
+		{refundsOp, "--query offset=1000001", "maximum 1000000"},
 		{customerOp, "", "path.customer_id"}, {customerOp, "--param customer_id=-1", "minimum"},
 		{profileOp, "", "exactly one"}, {profileOp, "--query unionid=a --query external_userid=b", "exactly one"},
 		{refundsOp, "--query order_no=private-value", "query.provider"}, {refundsOp, "--query provider=wechat", "query.order_no"},
@@ -191,5 +220,35 @@ func TestAgentTagPreviewAndUnknown(t *testing.T) {
 	raw := runAgent(t, 7, body, append([]string{"invoke", tagSubmitOp}, args...)...)
 	if calls != 2 || !strings.Contains(raw, "outcome_unknown") || strings.Contains(raw, "test-tag-key") {
 		t.Fatal(raw)
+	}
+}
+
+func TestAgentFiltersAndIdentity(t *testing.T) {
+	tests := []struct {
+		id   string
+		q    map[string]string
+		want string
+	}{
+		{customersOp, map[string]string{"keyword": "private-fixture", "phone": "private-fixture"}, "[redacted]"},
+		{profileOp, map[string]string{"external_userid": "private-fixture"}, "[redacted]"},
+		{ordersOp, map[string]string{"created_from": "2026-12-13", "customer_id": "42"}, "2026-12-13"},
+		{refundsOp, map[string]string{"provider": "wechat", "order_no": "M7"}, "merchant_order_no"},
+	}
+	for _, tc := range tests {
+		op, _ := catalog.Find(tc.id)
+		out, _, _ := agentResult(op, CallInput{Query: tc.q}, map[string]any{"items": []any{}}, 200)
+		b, _ := json.Marshal(out)
+		if bytes.Contains(b, []byte("private-fixture")) || !bytes.Contains(b, []byte(tc.want)) {
+			t.Fatal(string(b))
+		}
+	}
+}
+
+func TestAgentMachineEvidence(t *testing.T) {
+	op, _ := catalog.Find(statusOp)
+	result, _, _ := agentResult(op, CallInput{Parameters: map[string]string{"operation_id": "ai_review_plan:9"}}, map[string]any{"data": map[string]any{"operation_state": "outcome_unknown", "outcome_unknown_count": json.Number("2")}}, 200)
+	evidence := result["evidence"].(map[string]any)
+	if evidence["recipient_details_present"] != false || evidence["outcome_unknown_count"] != json.Number("2") {
+		t.Fatal(result)
 	}
 }

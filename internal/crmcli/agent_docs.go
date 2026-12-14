@@ -47,7 +47,7 @@ var agentGuides = map[string]agentGuide{
 	profileOp:  {Purpose: "Read stored sidebar AI profile", Rule: "Supply exactly one scoped external_userid or unionid. No refresh, generation or provisioning. Empty fields do not prove identity failure.", Source: map[string]string{"query.external_userid": "verified contact in current enterprise", "query.unionid": "verified identity in current open platform scope"}},
 	ordersOp: {Purpose: "Find orders for the selected customer", Rule: "Use the same selected row for provider and merchant_order_no. Never pass source order_no or transaction_id to refund lookup. Stop on unsupported external_history. Do not double count orders alias.", Source: map[string]string{"query.customer_id": customerSource}, Page: "cursor",
 		Next: []agentLink{{refundsOp, map[string]string{"query.provider": "items[].provider", "query.order_no": "items[].merchant_order_no"}}}},
-	refundsOp:    {Purpose: "Read local payment refund records", Rule: "For one payment require provider + merchant order number from the same row. Never broaden on missing scope. Unfiltered listing omits both or uses provider=all. Keep amounts, units and statuses separate. Local state and external_effect_state do not prove funds received.", Page: "offset", Source: map[string]string{"query.order_no": "admin.listLegacyOrders items[].merchant_order_no", "query.provider": "admin.listLegacyOrders items[].provider"}},
+	refundsOp:    {Purpose: "Read local payment refund records", Rule: "For one payment require provider + merchant order number from the same row. Never broaden on missing scope. Unfiltered listing omits both or uses provider=all. refund_amount_total is in currency minor units. Keep completed, pending, unknown and failed amounts separate. Local state and external_effect_state do not prove funds received.", Page: "offset", Source: map[string]string{"query.order_no": "admin.listLegacyOrders items[].merchant_order_no", "query.provider": "admin.listLegacyOrders items[].provider"}},
 	plansOp:      {Purpose: "Find historical AI assistant plans", Rule: "Use one original plan. Saved records or counts do not prove delivery.", Page: "cursor", Next: []agentLink{{receiptsOp, map[string]string{"path.plan_id": "items[].id"}}}},
 	receiptsOp:   {Purpose: "Check individual AI plan execution receipts and delivery evidence", Rule: "Local by default. live=true reads the provider only on explicit request. Query failure is not delivery failure. Never resend.", Page: "cursor", Source: map[string]string{"path.plan_id": "admin.listAIAssistantPlans items[].id"}},
 	statusOp:     {Purpose: "Read original machine operation status", Rule: "Keep original machine authorization. Missing recipients are unknown. Acceptance is not delivery.", Source: map[string]string{"path.operation_id": "ai.review_plan.create data.operation_id, never derive from plan_id"}},
@@ -55,8 +55,8 @@ var agentGuides = map[string]agentGuide{
 	contactsOp:   {Purpose: "List recent channel contacts", Rule: "Recent scope only. Not lifetime totals or proof of welcome delivery.", Page: "cursor", Source: map[string]string{"path.channel_id": "admin.listChannels channels[].id"}},
 	archiveOp:    {Purpose: "Read customer message archive", Rule: "Preserve filters and all three continuation fields. A partial page cannot establish absence.", Page: "archive", Source: map[string]string{"path.customer_id": customerSource}},
 	tagPreviewOp: {Purpose: "Preview customer tag changes", Rule: "Eligibility only. Use the original idempotency key. Stop after preview unless explicitly authorized to submit.", Source: map[string]string{"body.customer_ids": customerSource}},
-	tagSubmitOp:  {Purpose: "Submit authorized customer tag changes", Rule: "Requires explicit authorization and the original idempotency key. Inspect each line. Never repeat an unknown submission. Match only the original command in history.", Source: map[string]string{"body.customer_ids": customerSource}, Next: []agentLink{{tagHistoryOp, map[string]string{"query.customer_id": "lines[].customer_id"}}}},
-	tagHistoryOp: {Purpose: "Check customer tag command history", Rule: "Match original command ID and per-customer state. Similar targets or time are insufficient.", Source: map[string]string{"query.customer_id": customerSource}},
+	tagSubmitOp:  {Purpose: "Submit authorized customer tag changes", Rule: "Requires explicit authorization and the original idempotency key. Inspect each line. Never repeat an unknown submission. Match only the original command in history.", Source: map[string]string{"body.customer_ids": customerSource}, Next: []agentLink{{tagHistoryOp, map[string]string{"path.customer_id": "lines[].customer_id"}}}},
+	tagHistoryOp: {Purpose: "Check customer tag command history", Rule: "Match original command ID and per-customer state. Similar targets or time are insufficient.", Source: map[string]string{"path.customer_id": customerSource}},
 }
 
 func agentEnabled(cmd *cobra.Command) bool {
@@ -206,6 +206,17 @@ func agentDescription(op catalog.Operation) map[string]any {
 		}
 		fields[loc+"."+name] = spec
 	}
+	if op.ID == refundsOp {
+		if spec, ok := fields["query.offset"].(map[string]any); ok {
+			spec["maximum"] = maxRefundOffset
+		}
+	}
+	if op.ID == contactsOp {
+		if spec, ok := fields["query.limit"].(map[string]any); ok {
+			spec["maximum"] = maxChannelContacts
+			spec["default"] = 20
+		}
+	}
 	if op.ID == statusOp {
 		fields["path.operation_id"] = map[string]any{"type": "string", "required": true}
 	}
@@ -219,6 +230,7 @@ func agentDescription(op catalog.Operation) map[string]any {
 	if op.ID == tagPreviewOp || op.ID == tagSubmitOp {
 		row["body"] = defs["CustomerTagCommandRequest"]
 		row["idempotency_required"] = true
+		row["key_rule"] = "Original key, 8-200 UTF-8 bytes, no spaces or controls. Body field also has its own length limit."
 	}
 	row["inputs"] = fields
 	if _, ok := agentGuides[op.ID]; ok {

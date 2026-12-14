@@ -5,10 +5,17 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
+	"unicode"
 	"unicode/utf8"
 
 	catalog "github.com/qianlan33333-png/aicrm-cli/internal/clicatalog/port"
 )
+
+// The owners apply narrower limits than the generic catalog parameters.
+// See payment/http.parseRefundListQuery and channel.HistoryHTTPHandler.contacts.
+const maxRefundOffset = 1000000
+const maxChannelContacts = 50
 
 func agentInvalid(op catalog.Operation, field, reason string) error {
 	g := agentGuides[op.ID]
@@ -55,6 +62,15 @@ func agentValidate(op catalog.Operation, in CallInput) error {
 				return agentInvalid(op, field, reason)
 			}
 		case "string":
+			if s["format"] == "date-time" || s["format"] == "date" {
+				layout := time.RFC3339Nano
+				if s["format"] == "date" {
+					layout = time.DateOnly
+				}
+				if _, e := time.Parse(layout, v); e != nil {
+					return agentInvalid(op, field, "expected "+layout)
+				}
+			}
 			if reason := agentBounds(int64(utf8.RuneCountInString(v)), s, "minLength", "maxLength"); reason != "" {
 				return agentInvalid(op, field, reason)
 			}
@@ -96,11 +112,18 @@ func agentValidate(op catalog.Operation, in CallInput) error {
 	}
 	q := in.Query
 	switch op.ID {
+	case contactsOp:
+		if n, _ := strconv.ParseInt(q["limit"], 10, 64); n > maxChannelContacts {
+			return agentInvalid(op, "query.limit", "maximum 50")
+		}
 	case profileOp:
 		if len(q) != 1 || (strings.TrimSpace(q["external_userid"]) == "" && strings.TrimSpace(q["unionid"]) == "") {
 			return agentInvalid(op, "query.external_userid|query.unionid", "provide exactly one scoped external_userid or unionid")
 		}
 	case refundsOp:
+		if n, _ := strconv.ParseInt(q["offset"], 10, 64); n > maxRefundOffset {
+			return agentInvalid(op, "query.offset", "maximum 1000000")
+		}
 		p, hasProvider := q["provider"]
 		num, hasOrder := q["order_no"]
 		if hasOrder && (!hasProvider || p == "all" || p == "") {
@@ -110,6 +133,15 @@ func agentValidate(op catalog.Operation, in CallInput) error {
 			return agentInvalid(op, "query.order_no", "use a nonempty merchant order number up to 200 bytes with a specific provider")
 		}
 	case archiveOp:
+		for _, k := range []string{"end_at", "watermark"} {
+			if q[k] != "" && q["start_at"] != "" {
+				from, _ := time.Parse(time.RFC3339Nano, q["start_at"])
+				to, _ := time.Parse(time.RFC3339Nano, q[k])
+				if from.After(to) {
+					return agentInvalid(op, "query.start_at", "start_at exceeds end of authorized interval")
+				}
+			}
+		}
 		_, a := q["after_at"]
 		_, b := q["after_id"]
 		if a != b || a && (q["watermark"] == "" || q["after_at"] == "" || q["after_id"] == "") {
@@ -177,9 +209,15 @@ func validateAgentTags(op catalog.Operation, in CallInput, defs map[string]any) 
 	if err != nil {
 		return agentInvalid(op, "idempotency_key", err.Error())
 	}
-	spec, _ := properties["idempotency_key"].(map[string]any)
-	if reason := agentBounds(int64(utf8.RuneCountInString(normalized.IdempotencyKey)), spec, "minLength", "maxLength"); reason != "" {
-		return agentInvalid(op, "idempotency_key", reason)
+	key := normalized.IdempotencyKey
+	if len(key) < 8 || len(key) > 200 || strings.IndexFunc(key, func(r rune) bool { return unicode.IsControl(r) || unicode.IsSpace(r) }) >= 0 {
+		return agentInvalid(op, "idempotency_key", "expected 8-200 bytes without spaces or controls")
+	}
+	if k, ok := body["idempotency_key"].(string); ok {
+		spec, _ := properties["idempotency_key"].(map[string]any)
+		if reason := agentBounds(int64(utf8.RuneCountInString(k)), spec, "minLength", "maxLength"); reason != "" {
+			return agentInvalid(op, "idempotency_key", reason)
+		}
 	}
 	return nil
 }

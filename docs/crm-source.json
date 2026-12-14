@@ -2,7 +2,7 @@
   "schema_version": 1,
   "cli_repository": "https://github.com/qianlan33333-png/aicrm-cli.git",
   "source_repository": "https://github.com/qianlan33333-png/AI-CRM-v4.git",
-  "payload_sha256": "f6b56863e0dad5e266321f75f341b860e827ca2d6eae8d0a83543d703cdf6b5f",
+  "payload_sha256": "3b353f60e2779a10a479a70202d0ae6e8be723486a26e0d6703aef1fd5afdb41",
   "files": [
     {
       "source": "cmd/aicrm-cli/main.go",
@@ -142,22 +142,22 @@
     {
       "source": "internal/crmcli/agent_docs.go",
       "destination": "internal/crmcli/agent_docs.go",
-      "sha256": "5327b2639450622f4542c03f5bd0e514e37207c529d00a7a751ff7599742cc1f"
+      "sha256": "0456b93fb329a6cb3ced58aa64c2b5e9a3e548ff5aa7b339eb9e768f5f0e54e7"
     },
     {
       "source": "internal/crmcli/agent_result.go",
       "destination": "internal/crmcli/agent_result.go",
-      "sha256": "bb0d35386d36c0dc682b68c2391bbacd68c48acaabb14bef78efad9115ed122e"
+      "sha256": "58a25e7515b9c3756f32cca10e367f4a05a52cc1f597697ea376a7f01d50c77e"
     },
     {
       "source": "internal/crmcli/agent_test.go",
       "destination": "internal/crmcli/agent_test.go",
-      "sha256": "29627452f77aad4fb44bc5af7358091cd1e025d67593f631b0689c3cd9c2b889"
+      "sha256": "f559fd4c9db739c9562f4d424e1593247708b8f369e7b7183af8cf74bf3f17bc"
     },
     {
       "source": "internal/crmcli/agent_validate.go",
       "destination": "internal/crmcli/agent_validate.go",
-      "sha256": "1316a9c1d07bf4f4b231608ee573e537d4f29d96f74c6a358c7c5d81b9cbf353"
+      "sha256": "142a3b03557124fe2b08c4455e2e1fcd26c099108a24e0874fa16c2c7065e6eb"
     },
     {
       "source": "internal/crmcli/archive_facts_cli_test.go",
@@ -460,6 +460,6 @@
       "sha256": "6021b275fd61655a7265ec75195b410db950aa9808bc54edcae857b6a020f693"
     }
   ],
-  "source_head": "6e0f8523921485be2b841263ccd27e6c2d98bf3a",
-  "source_tree": "5727096d6be9246cce67a32b2cf2098849826089"
+  "source_head": "a615ed752096a5e2155dcaaceefcb5f9bda16c45",
+  "source_tree": "08319d35680582735dce7f9f9633a16d7a7b60c4"
 }
