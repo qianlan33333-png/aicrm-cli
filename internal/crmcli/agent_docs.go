@@ -225,8 +225,7 @@ func agentDescription(op catalog.Operation) map[string]any {
 			f["pattern"] = archiveMessageType.String()
 		}
 		if f, ok := fields["query.q"].(map[string]any); ok {
-			f["maxBytes"] = 300
-			f["trimmed"] = true
+			f["server_trims_whitespace"] = true
 		}
 	}
 	if op.ID == statusOp {

@@ -174,8 +174,8 @@ func agentValidate(op catalog.Operation, in CallInput) error {
 		if !archiveMessageType.MatchString(q["message_type"]) {
 			return agentInvalid(op, "query.message_type", "use up to 120 lowercase ASCII letters, digits or underscores")
 		}
-		if v := q["q"]; strings.TrimSpace(v) != v || len(v) > 300 {
-			return agentInvalid(op, "query.q", "up to 300 bytes without leading or trailing whitespace")
+		if v, present := q["q"]; present && strings.TrimSpace(v) == "" {
+			return agentInvalid(op, "query.q", "omit q for all messages, or specify nonblank search text")
 		}
 		for _, k := range []string{"end_at", "watermark"} {
 			if q[k] != "" && q["start_at"] != "" {

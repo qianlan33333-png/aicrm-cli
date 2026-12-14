@@ -2,7 +2,7 @@
   "schema_version": 1,
   "cli_repository": "https://github.com/qianlan33333-png/aicrm-cli.git",
   "source_repository": "https://github.com/qianlan33333-png/AI-CRM-v4.git",
-  "payload_sha256": "3315c9814498e0e4d2e122b92648315ff37f5a668c02a5290f4c458058a33845",
+  "payload_sha256": "6e2e72cfcea93159b38e055004839705908824e2a9d3738a3f9e7ff504138872",
   "files": [
     {
       "source": "cmd/aicrm-cli/main.go",
@@ -142,7 +142,7 @@
     {
       "source": "internal/crmcli/agent_docs.go",
       "destination": "internal/crmcli/agent_docs.go",
-      "sha256": "de01c6ae435418ce9ff1b94ff2cc2df3c390c7b732e2f5a19fadd79fb56558b9"
+      "sha256": "9e785f32916775090a1316679a7895e531e6568a7f8bb8700f9fd086faa0859a"
     },
     {
       "source": "internal/crmcli/agent_result.go",
@@ -152,12 +152,12 @@
     {
       "source": "internal/crmcli/agent_test.go",
       "destination": "internal/crmcli/agent_test.go",
-      "sha256": "749815cdc1ce2a194e56386f554fc7095d4c9c3ab89245f38139346ed74a52f5"
+      "sha256": "1a636bcd1b482e293a6bce729757b58052e1a23283540978c7ce4fbc4450e387"
     },
     {
       "source": "internal/crmcli/agent_validate.go",
       "destination": "internal/crmcli/agent_validate.go",
-      "sha256": "f1ab60fb5e78b51f7582ac92f2fd9b8147f08e1771bffa66b88726ca73258bca"
+      "sha256": "855d7b6726d50880ea3538d66aa65d5d9bcc9e1068bc62bca8c403a65c52a903"
     },
     {
       "source": "internal/crmcli/archive_facts_cli_test.go",
@@ -460,6 +460,19 @@
       "sha256": "6021b275fd61655a7265ec75195b410db950aa9808bc54edcae857b6a020f693"
     }
   ],
-  "source_head": "8b41e63ebc31258c21fd4c6f0ae8f93558c27d75",
-  "source_tree": "3c8269b70339fe613e8a94029e78d3e1148c662c"
+  "source_head": "26d3de5139680c73ff19b94e8ecc7c9d5d98b477",
+  "source_tree": "5cb8e96069e482b46bf7cda242d247db4ee1c14d",
+  "sync_scope": {
+    "shared_files": [
+      "docs/crm/agent-view.md",
+      "internal/crmcli/agent_docs.go",
+      "internal/crmcli/agent_result.go",
+      "internal/crmcli/agent_test.go",
+      "internal/crmcli/agent_validate.go"
+    ],
+    "shared_delta": "internal/crmcli/command.go",
+    "standalone_base": "a2f8e5dff106f67c5e1522ac3d69171bc77393c2",
+    "crm_base": "a7d78499be37c4696eb20fab58eaf50f58ab5b73",
+    "preserved": "Standalone catalog, existing commands and distribution extensions remain at their original baseline. File checksums describe the distribution."
+  }
 }
