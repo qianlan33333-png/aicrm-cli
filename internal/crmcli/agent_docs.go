@@ -230,7 +230,13 @@ func agentDescription(op catalog.Operation) map[string]any {
 	if op.ID == tagPreviewOp || op.ID == tagSubmitOp {
 		row["body"] = defs["CustomerTagCommandRequest"]
 		row["idempotency_required"] = true
-		row["key_rule"] = "Original key, 8-200 UTF-8 bytes, no spaces or controls. Body field also has its own length limit."
+		row["key_rule"] = "Original key, 8-160 UTF-8 bytes, no spaces or controls. Body field also has its own length limit."
+		if h, ok := fields["header.Idempotency-Key"].(map[string]any); ok {
+			h["maxLength"] = 160
+			h["minBytes"], h["maxBytes"] = 8, 160
+			delete(h, "minLength") // Multi-byte values may have fewer than 8 characters.
+		}
+		row["target_rule"] = "Distinct customer IDs. Add and remove at most 100 tags combined, with no duplicate or overlapping tag IDs."
 	}
 	row["inputs"] = fields
 	if _, ok := agentGuides[op.ID]; ok {

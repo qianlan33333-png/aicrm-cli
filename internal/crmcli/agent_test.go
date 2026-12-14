@@ -267,3 +267,30 @@ func TestAgentTagHistoryIsBounded(t *testing.T) {
 	}
 	runAgent(t, 2, "", "invoke", tagHistoryOp, "--view", "agent", "--param", "customer_id=42", "--query", "limit=101", "--dry-run")
 }
+
+func TestAgentTagOwnerBounds(t *testing.T) {
+	body := "{\"customer_ids\":[1],\"add_tag_ids\":[1]}"
+	ids := make([]int, 100)
+	for i := range ids {
+		ids[i] = i + 1
+	}
+	a, _ := json.Marshal(ids)
+	for _, op := range []string{tagPreviewOp, tagSubmitOp} {
+		run := func(want int, body, key string) {
+			runAgent(t, want, body, "invoke", op, "--view", "agent", "--input", "-", "--dry-run", "--idempotency-key", key)
+		}
+		for _, n := range []int{7, 8, 160, 161, 200} {
+			want := 2
+			if n >= 8 && n <= 160 {
+				want = 0
+			}
+			run(want, body, strings.Repeat("a", n))
+		}
+		run(2, body, strings.Repeat("界", 54))
+		run(2, "{\"customer_ids\":[1],\"add_tag_ids\":[1],\"idempotency_key\":\""+strings.Repeat("界", 54)+"\"}", "")
+		run(2, "{\"customer_ids\":[1,1],\"add_tag_ids\":[1]}", "fixture-key")
+		run(2, "{\"customer_ids\":[1],\"remove_tag_ids\":[1,1]}", "fixture-key")
+		run(2, "{\"customer_ids\":[1],\"add_tag_ids\":"+string(a)+",\"remove_tag_ids\":[101]}", "fixture-key")
+		run(0, "{\"customer_ids\":[1],\"add_tag_ids\":"+string(a)+"}", "fixture-key")
+	}
+}

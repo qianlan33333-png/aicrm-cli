@@ -185,12 +185,17 @@ func validateAgentTags(op catalog.Operation, in CallInput, defs map[string]any) 
 		if reason := agentBounds(int64(len(values)), spec, "minItems", "maxItems"); reason != "" {
 			return agentInvalid(op, field, reason)
 		}
+		unique := make(map[int64]bool, len(values))
 		for _, v := range values {
 			number, ok := v.(json.Number)
 			n, err := number.Int64()
 			if !ok || err != nil || n <= 0 {
 				return agentInvalid(op, field, "expected positive integer IDs")
 			}
+			if unique[n] {
+				return agentInvalid(op, field, "duplicate ID")
+			}
+			unique[n] = true
 			if k == "add_tag_ids" {
 				seen[number.String()] = true
 			}
@@ -202,6 +207,9 @@ func validateAgentTags(op catalog.Operation, in CallInput, defs map[string]any) 
 			changes += len(values)
 		}
 	}
+	if changes > 100 {
+		return agentInvalid(op, "body.add_tag_ids|body.remove_tag_ids", "maximum 100 changes combined")
+	}
 	if changes == 0 {
 		return agentInvalid(op, "body.add_tag_ids|body.remove_tag_ids", "specify a change")
 	}
@@ -209,9 +217,11 @@ func validateAgentTags(op catalog.Operation, in CallInput, defs map[string]any) 
 	if err != nil {
 		return agentInvalid(op, "idempotency_key", err.Error())
 	}
+	// validTagCommand checks the normalized key as both SourceRef and
+	// IdempotencyKey, including keys supplied only by the header.
 	key := normalized.IdempotencyKey
-	if len(key) < 8 || len(key) > 200 || strings.IndexFunc(key, func(r rune) bool { return unicode.IsControl(r) || unicode.IsSpace(r) }) >= 0 {
-		return agentInvalid(op, "idempotency_key", "expected 8-200 bytes without spaces or controls")
+	if len(key) < 8 || len(key) > 160 || strings.IndexFunc(key, func(r rune) bool { return unicode.IsControl(r) || unicode.IsSpace(r) }) >= 0 {
+		return agentInvalid(op, "idempotency_key", "expected 8-160 bytes without spaces or controls")
 	}
 	if k, ok := body["idempotency_key"].(string); ok {
 		spec, _ := properties["idempotency_key"].(map[string]any)
