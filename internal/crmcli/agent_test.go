@@ -252,3 +252,18 @@ func TestAgentMachineEvidence(t *testing.T) {
 		t.Fatal(result)
 	}
 }
+
+func TestAgentTagHistoryIsBounded(t *testing.T) {
+	op, _ := catalog.Find(tagHistoryOp)
+	for _, tc := range []struct {
+		limit   string
+		want, n int
+	}{{"", 20, 0}, {"1", 1, 1}, {"100", 100, 2}, {"100", 100, 100}} {
+		out, delta, ok := agentResult(op, CallInput{Query: map[string]string{"limit": tc.limit}}, map[string]any{"items": make([]any, tc.n)}, 200)
+		scope := out["scope"].(map[string]any)
+		if !ok || delta != nil || out["next"] != nil || scope["complete"] != false || scope["has_more"] != nil || scope["total"] != nil || scope["unmatched_outcome"] != "unknown" || scope["limit"] != tc.want || scope["rows"] != tc.n || scope["limit_reached"] != (tc.n >= tc.want) {
+			t.Fatal(out)
+		}
+	}
+	runAgent(t, 2, "", "invoke", tagHistoryOp, "--view", "agent", "--param", "customer_id=42", "--query", "limit=101", "--dry-run")
+}

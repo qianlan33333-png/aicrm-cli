@@ -156,6 +156,25 @@ func agentResult(op catalog.Operation, in CallInput, raw map[string]any, httpSta
 		}
 	}
 	scope["filters"] = filters
+	if op.ID == tagHistoryOp {
+		// The owner returns newest-first LIMIT N without a total or cursor.
+		// Even an empty window cannot disprove an unknown submission.
+		limit := 20
+		if v := in.Query["limit"]; v != "" {
+			limit, _ = strconv.Atoi(v)
+		}
+		scope["kind"] = "recent_commands"
+		scope["limit"] = limit
+		scope["complete"] = false
+		scope["has_more"] = nil
+		scope["total"] = nil
+		scope["reason"] = "bounded_history_without_continuation"
+		scope["unmatched_outcome"] = "unknown"
+		if rows, ok := m["items"].([]any); ok {
+			scope["rows"] = len(rows)
+			scope["limit_reached"] = len(rows) >= limit
+		}
+	}
 	if op.ID == refundsOp && in.Query["order_no"] != "" {
 		subject["merchant_order_no"] = in.Query["order_no"]
 		subject["provider"] = in.Query["provider"]
