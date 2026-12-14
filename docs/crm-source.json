@@ -2,7 +2,7 @@
   "schema_version": 1,
   "cli_repository": "https://github.com/qianlan33333-png/aicrm-cli.git",
   "source_repository": "https://github.com/qianlan33333-png/AI-CRM-v4.git",
-  "payload_sha256": "9ca195a8899fae3bc7dd1e094b10e75714f21644ff4721042600631c7c99ddf3",
+  "payload_sha256": "f6b56863e0dad5e266321f75f341b860e827ca2d6eae8d0a83543d703cdf6b5f",
   "files": [
     {
       "source": "cmd/aicrm-cli/main.go",
@@ -18,6 +18,11 @@
       "source": "docs/cli/PRD.md",
       "destination": "docs/crm/PRD.md",
       "sha256": "66e3f30a73820241b2a1abfc2e1cae1003f6c724fb83d0d177d7cf141b165cb0"
+    },
+    {
+      "source": "docs/cli/agent-view.md",
+      "destination": "docs/crm/agent-view.md",
+      "sha256": "1edca582712ba0ec2f3511f95f4afb2f2b0bd6debdf6420669605726aa6b5712"
     },
     {
       "source": "docs/cli/capability-completion.json",
@@ -135,6 +140,26 @@
       "sha256": "988980fa8941e0a195d734e1614a7f3450b746115a5911c9e68ef7ad2c6498f0"
     },
     {
+      "source": "internal/crmcli/agent_docs.go",
+      "destination": "internal/crmcli/agent_docs.go",
+      "sha256": "5327b2639450622f4542c03f5bd0e514e37207c529d00a7a751ff7599742cc1f"
+    },
+    {
+      "source": "internal/crmcli/agent_result.go",
+      "destination": "internal/crmcli/agent_result.go",
+      "sha256": "bb0d35386d36c0dc682b68c2391bbacd68c48acaabb14bef78efad9115ed122e"
+    },
+    {
+      "source": "internal/crmcli/agent_test.go",
+      "destination": "internal/crmcli/agent_test.go",
+      "sha256": "29627452f77aad4fb44bc5af7358091cd1e025d67593f631b0689c3cd9c2b889"
+    },
+    {
+      "source": "internal/crmcli/agent_validate.go",
+      "destination": "internal/crmcli/agent_validate.go",
+      "sha256": "1316a9c1d07bf4f4b231608ee573e537d4f29d96f74c6a358c7c5d81b9cbf353"
+    },
+    {
       "source": "internal/crmcli/archive_facts_cli_test.go",
       "destination": "internal/crmcli/archive_facts_cli_test.go",
       "sha256": "864b84919bed5e5fc3066a9ee7fa0d10adb84a1d3f6c9e41d0e3256960ce8445"
@@ -162,7 +187,7 @@
     {
       "source": "internal/crmcli/command.go",
       "destination": "internal/crmcli/command.go",
-      "sha256": "259d5f588bc8f306beff3e5382a84b3a4a38c198d579819a26eaa6a928664334"
+      "sha256": "e687a5cbadcb99767388f58c4f54400f06038dae4217f2e96b0fef1ce64df6d3"
     },
     {
       "source": "internal/crmcli/context.go",
@@ -435,6 +460,6 @@
       "sha256": "6021b275fd61655a7265ec75195b410db950aa9808bc54edcae857b6a020f693"
     }
   ],
-  "source_head": "c56994a227aa42038aafec98bba2c3fda8380f3f",
-  "source_tree": "098e72b238d52e50d174b99d8f0f6bae52795c71"
+  "source_head": "6e0f8523921485be2b841263ccd27e6c2d98bf3a",
+  "source_tree": "5727096d6be9246cce67a32b2cf2098849826089"
 }

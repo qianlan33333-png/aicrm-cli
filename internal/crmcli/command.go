@@ -105,12 +105,15 @@ func Run(args []string, in io.Reader, out, stderr io.Writer) int {
 	root.SetIn(in)
 	root.SetOut(out)
 	root.SetErr(stderr)
-	if e := root.Execute(); e != nil {
+	if cmd, e := root.ExecuteC(); e != nil {
 		var f *Failure
 		if !errors.As(e, &f) {
 			f = &Failure{Code: "runtime", Message: "command failed; inspect configuration or authorized server audit", Exit: 1}
 		}
 		value := map[string]any{"error": f}
+		if cmd != nil && agentEnabled(cmd) {
+			value["recovery"] = agentRecovery(f)
+		}
 		if f.Result != nil {
 			value["result"] = f.Result
 		}
@@ -138,6 +141,11 @@ func NewCommand(o *Options) *cobra.Command {
 		}
 		if o.Timeout <= 0 {
 			return fail("validation", "request timeout must be positive", 2)
+		}
+		if flag := cmd.Flags().Lookup("view"); flag != nil && flag.Changed {
+			if !agentEnabled(cmd) || o.Format == "table" {
+				return fail("validation", "use --view agent with json or ndjson", 2)
+			}
 		}
 		return o.preflightUpdate(cmd)
 	}
@@ -176,6 +184,7 @@ func NewCommand(o *Options) *cobra.Command {
 	}})
 	root.AddCommand(schema)
 	invoke := &cobra.Command{Use: "invoke OPERATION_ID", Args: cobra.ExactArgs(1)}
+	agentFlag(invoke)
 	addCallFlags(invoke)
 	invoke.RunE = func(cmd *cobra.Command, args []string) error {
 		op, ok := catalog.Find(args[0])
@@ -276,6 +285,7 @@ func NewCommand(o *Options) *cobra.Command {
 	for _, extend := range distributionCommands {
 		extend(root, o)
 	}
+	addAgentDocs(root, o)
 	return root
 }
 func ctx(cmd *cobra.Command) context.Context { return cmd.Context() }
@@ -331,6 +341,24 @@ func secretOperation(op catalog.Operation) bool {
 	return strings.Contains(p, "/open-platform/clients") && (op.Binding.Method == "POST") && (strings.HasSuffix(p, "/rotate") || strings.HasSuffix(p, "/clients"))
 }
 func (o *Options) invoke(cmd *cobra.Command, op catalog.Operation) error {
+	agent := agentEnabled(cmd)
+	if agent {
+		guide, ok := agentGuides[op.ID]
+		if !ok || op.Binding == nil {
+			return fail("unavailable", "no agent invocation for this operation; inspect full contract", 4)
+		}
+		for _, flag := range []string{"output", "secret-output", "upload", "wait", "wait-timeout", "status-field", "cursor-field", "cursor-query", "unrestricted-owner-scope"} {
+			if cmd.Flags().Changed(flag) {
+				return fail("validation", "incompatible agent flag: "+flag, 2)
+			}
+		}
+		if all, _ := cmd.Flags().GetBool("all"); all && guide.Page == "" {
+			return fail("validation", "no supported pagination for this operation", 2)
+		}
+		if cmd.Flags().Changed("input") && op.Binding.Body == nil {
+			return fail("validation", "operation has no input body", 2)
+		}
+	}
 	parameters, _ := cmd.Flags().GetStringArray("param")
 	query, _ := cmd.Flags().GetStringArray("query")
 	uploads, _ := cmd.Flags().GetStringArray("upload")
@@ -349,6 +377,11 @@ func (o *Options) invoke(cmd *cobra.Command, op catalog.Operation) error {
 	}
 	if input.Body, e = readInput(o, file); e != nil {
 		return e
+	}
+	if agent {
+		if err := agentValidate(op, input); err != nil {
+			return err
+		}
 	}
 	if op.ID == "admin.saveRpaPackage" {
 		directory, err := os.Getwd()
@@ -384,6 +417,9 @@ func (o *Options) invoke(cmd *cobra.Command, op catalog.Operation) error {
 	}
 	dry, _ := cmd.Flags().GetBool("dry-run")
 	if dry {
+		if agent {
+			return o.print(map[string]any{"operation_id": op.ID, "method": op.Binding.Method, "validation": "local_contract_and_task_rules", "server_authorization_checked": false, "executed": false, "unverified": []string{"identity", "resource_access", "server_version", "business_outcome"}})
+		}
 		return o.print(map[string]any{"operation_id": op.ID, "method": op.Binding.Method, "path_template": op.Binding.Path, "validation": "local_structural_only", "server_authorization_checked": false, "executed": false})
 	}
 	secret, _ := cmd.Flags().GetString("secret-output")
@@ -452,6 +488,8 @@ func (o *Options) invoke(cmd *cobra.Command, op catalog.Operation) error {
 		return fail("pending", "wait cancelled", 6)
 	}
 	seen := map[string]bool{}
+	var pages int
+	var seenRecipients = map[json.Number]bool{}
 	for {
 		if wait && requestContext.Err() != nil {
 			return waitEnded()
@@ -483,6 +521,12 @@ func (o *Options) invoke(cmd *cobra.Command, op catalog.Operation) error {
 		}
 		if resp.StatusCode == http.StatusNoContent {
 			resp.Body.Close()
+			if agent {
+				if op.ID == tagSubmitOp {
+					return fail("outcome_unknown", "no receipt; read original command history without resubmitting", 7)
+				}
+				return fail("protocol", "no business evidence returned", 1)
+			}
 			if all || wait {
 				return fail("protocol", "no-content response cannot establish pagination or terminal business status", 1)
 			}
@@ -517,14 +561,26 @@ func (o *Options) invoke(cmd *cobra.Command, op catalog.Operation) error {
 			return fail("secret_output_required", "one-time secret output is required", 2)
 		}
 		envelope := map[string]any{"operation_id": op.ID, "origin": c.Origin, "http_status": resp.StatusCode, "data": result, "business_success": "consult_result"}
-		if all || wait {
+		var delta map[string]string
+		var verified bool
+		if agent {
+			raw, ok := result.(map[string]any)
+			if !ok || raw == nil {
+				if op.ID == tagSubmitOp {
+					return fail("outcome_unknown", "invalid receipt; check original command", 7)
+				}
+				return fail("protocol", "expected business result object", 1)
+			}
+			envelope, delta, verified = agentResult(op, input, raw, resp.StatusCode)
+		}
+		if !agent && (all || wait) {
 			if e = o.print(envelope); e != nil {
 				return e
 			}
 		}
 		resultFailure := func(code, message string, exit int) error {
 			f := &Failure{Code: code, Message: message, Exit: exit}
-			if !all && !wait {
+			if agent || (!all && !wait) {
 				f.Result = envelope
 			}
 			return f
@@ -544,6 +600,49 @@ func (o *Options) invoke(cmd *cobra.Command, op catalog.Operation) error {
 		}
 		if m["status"] == "failed" || m["status"] == "cancelled" || m["status"] == "canceled" {
 			return resultFailure("operation_failed", "operation reached an unsuccessful terminal state", 1)
+		}
+		if agent && all {
+			if op.ID == receiptsOp && verified {
+				rows, _ := m["items"].([]any)
+				for _, row := range rows {
+					record, _ := row.(map[string]any)
+					id, _ := record["recipient_id"].(json.Number)
+					if seenRecipients[id] {
+						return resultFailure("protocol", "recipient repeated across pages; coverage incomplete", 1)
+					}
+					seenRecipients[id] = true
+				}
+			}
+			if !verified {
+				return resultFailure("pagination_unavailable", "incomplete page; inspect the original result", 2)
+			}
+			if delta != nil {
+				key, _ := json.Marshal(delta)
+				same := true
+				for k, v := range delta {
+					if input.Query[k] != v {
+						same = false
+					}
+				}
+				if seen[string(key)] || same {
+					return resultFailure("protocol", "repeated page; results are incomplete", 1)
+				}
+				seen[string(key)] = true
+			}
+			pages++
+			if e = o.print(envelope); e != nil {
+				return e
+			}
+			if delta == nil {
+				return o.print(map[string]any{"type": "summary", "pages": pages, "end_of_pagination": true})
+			}
+			for k, v := range delta {
+				input.Query[k] = v
+			}
+			if err := agentValidate(op, input); err != nil {
+				return err
+			}
+			continue
 		}
 		if all {
 			next, present := m[cursorField]

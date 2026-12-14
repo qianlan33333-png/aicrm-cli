@@ -1,0 +1,185 @@
+package crmcli
+
+import (
+	"encoding/json"
+	"fmt"
+	"strconv"
+	"strings"
+	"unicode/utf8"
+
+	catalog "github.com/qianlan33333-png/aicrm-cli/internal/clicatalog/port"
+)
+
+func agentInvalid(op catalog.Operation, field, reason string) error {
+	g := agentGuides[op.ID]
+	return &Failure{Code: "validation", Exit: 2, Message: reason, Result: map[string]any{
+		"operation": op.ID, "field": field, "source": g.Source[field], "rule": g.Rule, "executed": false, "server_authorization_checked": false,
+		"inspect": []string{"docs", "operation", op.ID, "--view", "agent"}}}
+}
+
+func agentValidate(op catalog.Operation, in CallInput) error {
+	b := op.Binding
+	defs := catalog.Load().Schemas
+	allowed := map[string]bool{}
+	for _, p := range b.Parameters {
+		name, _ := p["name"].(string)
+		loc, _ := p["in"].(string)
+		if loc != "path" && loc != "query" {
+			continue
+		}
+		field := loc + "." + name
+		allowed[field] = true
+		v, ok := in.Query[name]
+		if loc == "path" {
+			v, ok = in.Parameters[name]
+		}
+		if !ok {
+			if p["required"] == true {
+				return agentInvalid(op, field, "required parameter missing: "+field)
+			}
+			continue
+		}
+		schema, _ := p["schema"].(map[string]any)
+		s, err := resolveParameterSchema(schema, defs)
+		if err != nil {
+			return err
+		}
+		var n int64
+		switch s["type"] {
+		case "integer":
+			n, err = strconv.ParseInt(v, 10, 64)
+			if err != nil {
+				return agentInvalid(op, field, "expected integer")
+			}
+			if reason := agentBounds(n, s, "minimum", "maximum"); reason != "" {
+				return agentInvalid(op, field, reason)
+			}
+		case "string":
+			if reason := agentBounds(int64(utf8.RuneCountInString(v)), s, "minLength", "maxLength"); reason != "" {
+				return agentInvalid(op, field, reason)
+			}
+		case "boolean":
+			if v != "true" && v != "false" {
+				return agentInvalid(op, field, "expected true or false")
+			}
+		}
+		if values, ok := s["enum"].([]any); ok {
+			match := false
+			for _, choice := range values {
+				if fmt.Sprint(choice) == v {
+					match = true
+					break
+				}
+			}
+			if !match {
+				return agentInvalid(op, field, fmt.Sprint("expected one of ", values))
+			}
+		}
+	}
+	if op.ID == statusOp {
+		allowed["path.operation_id"] = true
+		id := in.Parameters["operation_id"]
+		n, e := strconv.ParseInt(strings.TrimPrefix(id, "ai_review_plan:"), 10, 64)
+		if e != nil || n <= 0 || id != "ai_review_plan:"+strconv.FormatInt(n, 10) {
+			return agentInvalid(op, "path.operation_id", "use the original ai_review_plan operation ID")
+		}
+	}
+	for k := range in.Parameters {
+		if !allowed["path."+k] {
+			return agentInvalid(op, "path", "unexpected path argument; use the listed path fields")
+		}
+	}
+	for k := range in.Query {
+		if !allowed["query."+k] {
+			return agentInvalid(op, "query", "unexpected query argument; use the listed query fields")
+		}
+	}
+	q := in.Query
+	switch op.ID {
+	case profileOp:
+		if len(q) != 1 || (strings.TrimSpace(q["external_userid"]) == "" && strings.TrimSpace(q["unionid"]) == "") {
+			return agentInvalid(op, "query.external_userid|query.unionid", "provide exactly one scoped external_userid or unionid")
+		}
+	case refundsOp:
+		p, hasProvider := q["provider"]
+		num, hasOrder := q["order_no"]
+		if hasOrder && (!hasProvider || p == "all" || p == "") {
+			return agentInvalid(op, "query.provider", "a specific payment provider is required with order_no")
+		}
+		if hasOrder && strings.TrimSpace(num) == "" || hasProvider && p != "all" && !hasOrder || len(num) > 200 {
+			return agentInvalid(op, "query.order_no", "use a nonempty merchant order number up to 200 bytes with a specific provider")
+		}
+	case archiveOp:
+		_, a := q["after_at"]
+		_, b := q["after_id"]
+		if a != b || a && (q["watermark"] == "" || q["after_at"] == "" || q["after_id"] == "") {
+			return agentInvalid(op, "query.after_at", "continue with the original next.watermark, next.after_at and next.after_id")
+		}
+	case tagPreviewOp, tagSubmitOp:
+		return validateAgentTags(op, in, defs)
+	}
+	return nil
+}
+
+func agentBounds(n int64, s map[string]any, min, max string) string {
+	if v, ok := s[min].(float64); ok && n < int64(v) {
+		return fmt.Sprint(min, " ", v)
+	}
+	if v, ok := s[max].(float64); ok && n > int64(v) {
+		return fmt.Sprint(max, " ", v)
+	}
+	return ""
+}
+
+func validateAgentTags(op catalog.Operation, in CallInput, defs map[string]any) error {
+	var body map[string]any
+	if StrictJSON(in.Body, &body) != nil || body == nil {
+		return agentInvalid(op, "body", "provide a tag request object via --input")
+	}
+	schema, _ := defs["CustomerTagCommandRequest"].(map[string]any)
+	properties, _ := schema["properties"].(map[string]any)
+	seen := map[string]bool{}
+	changes := 0
+	for _, k := range []string{"customer_ids", "add_tag_ids", "remove_tag_ids"} {
+		field := "body." + k
+		values, ok := body[k].([]any)
+		if _, present := body[k]; !present && k != "customer_ids" {
+			continue
+		}
+		if !ok {
+			return agentInvalid(op, field, "expected an array of positive IDs")
+		}
+		spec, _ := properties[k].(map[string]any)
+		if reason := agentBounds(int64(len(values)), spec, "minItems", "maxItems"); reason != "" {
+			return agentInvalid(op, field, reason)
+		}
+		for _, v := range values {
+			number, ok := v.(json.Number)
+			n, err := number.Int64()
+			if !ok || err != nil || n <= 0 {
+				return agentInvalid(op, field, "expected positive integer IDs")
+			}
+			if k == "add_tag_ids" {
+				seen[number.String()] = true
+			}
+			if k == "remove_tag_ids" && seen[number.String()] {
+				return agentInvalid(op, field, "cannot add and remove the same tag")
+			}
+		}
+		if k != "customer_ids" {
+			changes += len(values)
+		}
+	}
+	if changes == 0 {
+		return agentInvalid(op, "body.add_tag_ids|body.remove_tag_ids", "specify a change")
+	}
+	normalized, err := normalizeTagCommandKey(op, in)
+	if err != nil {
+		return agentInvalid(op, "idempotency_key", err.Error())
+	}
+	spec, _ := properties["idempotency_key"].(map[string]any)
+	if reason := agentBounds(int64(utf8.RuneCountInString(normalized.IdempotencyKey)), spec, "minLength", "maxLength"); reason != "" {
+		return agentInvalid(op, "idempotency_key", reason)
+	}
+	return nil
+}
