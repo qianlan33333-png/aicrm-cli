@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"reflect"
 	"strconv"
+	"time"
 
 	catalog "github.com/qianlan33333-png/aicrm-cli/internal/clicatalog/port"
 )
@@ -67,7 +68,18 @@ func agentPage(id, kind string, m map[string]any, q map[string]string) (map[stri
 		after, _ := cursor["after_at"].(string)
 		id, _ := cursor["after_id"].(json.Number)
 		n, e := id.Int64()
-		if watermark == "" || after == "" || e != nil || n < 1 || q["watermark"] != "" && q["watermark"] != watermark {
+		if watermark == "" || after == "" || e != nil || n < 1 {
+			return nil, false
+		}
+		for _, field := range []string{"watermark", "end_at"} {
+			if v := q[field]; v != "" && !sameArchiveInstant(v, watermark) {
+				return nil, false
+			}
+		}
+		if _, err := time.Parse(time.RFC3339Nano, watermark); err != nil {
+			return nil, false
+		}
+		if _, err := time.Parse(time.RFC3339Nano, after); err != nil {
 			return nil, false
 		}
 		return map[string]string{"watermark": watermark, "after_at": after, "after_id": id.String()}, true

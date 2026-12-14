@@ -18,6 +18,14 @@ import (
 const maxRefundOffset = 1000000
 const maxChannelContacts = 50
 
+var archiveMessageType = regexp.MustCompile("^[a-z0-9_]{0,120}$")
+
+func sameArchiveInstant(a, b string) bool {
+	t, e := time.Parse(time.RFC3339Nano, a)
+	u, f := time.Parse(time.RFC3339Nano, b)
+	return e == nil && f == nil && t.Equal(u)
+}
+
 func agentInvalid(op catalog.Operation, field, reason string) error {
 	g := agentGuides[op.ID]
 	return &Failure{Code: "validation", Exit: 2, Message: reason, Result: map[string]any{
@@ -58,6 +66,9 @@ func agentValidate(op catalog.Operation, in CallInput) error {
 			n, err = strconv.ParseInt(v, 10, 64)
 			if err != nil {
 				return agentInvalid(op, field, "expected integer")
+			}
+			if op.ID == archiveOp && (name == "customer_id" || name == "after_id" || name == "staff_user_id") && strconv.FormatInt(n, 10) != v {
+				return agentInvalid(op, field, "use canonical decimal digits for the ID")
 			}
 			if reason := agentBounds(n, s, "minimum", "maximum"); reason != "" {
 				return agentInvalid(op, field, reason)
@@ -143,6 +154,15 @@ func agentValidate(op catalog.Operation, in CallInput) error {
 			return agentInvalid(op, "query.order_no", "use a nonempty merchant order number up to 200 bytes with a specific provider")
 		}
 	case archiveOp:
+		if q["end_at"] != "" && q["watermark"] != "" && !sameArchiveInstant(q["end_at"], q["watermark"]) {
+			return agentInvalid(op, "query.watermark", "watermark and end_at must represent the same instant")
+		}
+		if !archiveMessageType.MatchString(q["message_type"]) {
+			return agentInvalid(op, "query.message_type", "use up to 120 lowercase ASCII letters, digits or underscores")
+		}
+		if v := q["q"]; strings.TrimSpace(v) != v || len(v) > 300 {
+			return agentInvalid(op, "query.q", "up to 300 bytes without leading or trailing whitespace")
+		}
 		for _, k := range []string{"end_at", "watermark"} {
 			if q[k] != "" && q["start_at"] != "" {
 				from, _ := time.Parse(time.RFC3339Nano, q["start_at"])

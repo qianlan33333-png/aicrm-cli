@@ -53,7 +53,7 @@ var agentGuides = map[string]agentGuide{
 	statusOp:     {Purpose: "Read original machine operation status", Rule: "Keep original machine authorization. Missing recipients are unknown. Acceptance is not delivery.", Source: map[string]string{"path.operation_id": "ai.review_plan.create data.operation_id, never derive from plan_id"}},
 	channelsOp:   {Purpose: "Find acquisition channels", Rule: "Select the intended channel. Do not treat names as IDs.", Page: "cursor", Next: []agentLink{{contactsOp, map[string]string{"path.channel_id": "channels[].id"}}}},
 	contactsOp:   {Purpose: "List recent channel contacts", Rule: "Recent scope only. Not lifetime totals or proof of welcome delivery.", Page: "cursor", Source: map[string]string{"path.channel_id": "admin.listChannels channels[].id"}},
-	archiveOp:    {Purpose: "Read customer message archive", Rule: "Preserve filters and all three continuation fields. A partial page cannot establish absence.", Page: "archive", Source: map[string]string{"path.customer_id": customerSource}},
+	archiveOp:    {Purpose: "Read customer message archive", Rule: "Preserve filters and all three continuation fields. If present, end_at and watermark must represent the same instant. Use canonical decimal IDs. A partial page cannot establish absence.", Page: "archive", Source: map[string]string{"path.customer_id": customerSource}},
 	tagPreviewOp: {Purpose: "Preview customer tag changes", Rule: "Eligibility only. Use the original idempotency key. Stop after preview unless explicitly authorized to submit.", Source: map[string]string{"body.customer_ids": customerSource}},
 	tagSubmitOp:  {Purpose: "Submit authorized customer tag changes", Rule: "Requires explicit authorization and the original idempotency key. Inspect each line. Never repeat an unknown submission. Match only the original command in history.", Source: map[string]string{"body.customer_ids": customerSource}, Next: []agentLink{{tagHistoryOp, map[string]string{"path.customer_id": "lines[].customer_id"}}}},
 	tagHistoryOp: {Purpose: "Check customer tag command history", Rule: "Newest commands only (default 20, max 100). No total or continuation. Match original command ID and per-customer state. Similar targets or time are insufficient. Missing or unmatched means unknown. Never resubmit.", Source: map[string]string{"path.customer_id": customerSource}},
@@ -215,6 +215,15 @@ func agentDescription(op catalog.Operation) map[string]any {
 		if spec, ok := fields["query.limit"].(map[string]any); ok {
 			spec["maximum"] = maxChannelContacts
 			spec["default"] = 20
+		}
+	}
+	if op.ID == archiveOp {
+		if f, ok := fields["query.message_type"].(map[string]any); ok {
+			f["pattern"] = archiveMessageType.String()
+		}
+		if f, ok := fields["query.q"].(map[string]any); ok {
+			f["maxBytes"] = 300
+			f["trimmed"] = true
 		}
 	}
 	if op.ID == statusOp {

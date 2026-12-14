@@ -313,3 +313,26 @@ func TestAgentPhonePattern(t *testing.T) {
 	}
 	runAgent(t, 0, "", "invoke", customersOp, "--query", "phone=13900000000", "--view", "agent", "--dry-run")
 }
+
+func TestAgentArchiveOwnerLimits(t *testing.T) {
+	run := func(want int, qs ...string) {
+		args := []string{"invoke", archiveOp, "--param", "customer_id=1", "--view", "agent", "--dry-run"}
+		for _, q := range qs {
+			args = append(args, "--query", q)
+		}
+		runAgent(t, want, "", args...)
+	}
+	const end = "end_at=2026-12-13T12:00:00Z"
+	run(0, end, "watermark=2026-12-13T20:00:00+08:00", "message_type=text_2", "q="+strings.Repeat("界", 100))
+	run(2, end, "watermark=2026-12-13T20:00:01+08:00")
+	run(2, "message_type=Not_A_Type")
+	run(2, "q="+strings.Repeat("界", 101))
+	run(2, "staff_user_id=001")
+	page := map[string]any{"next": map[string]any{"watermark": "2026-12-13T20:00:00+08:00", "after_id": json.Number("33"), "after_at": "2026-12-13T11:30:00Z"}}
+	if _, ok := agentPage(archiveOp, "archive", page, map[string]string{"end_at": "2026-12-13T12:00:00Z"}); !ok {
+		t.Fatal("same instant rejected")
+	}
+	if _, ok := agentPage(archiveOp, "archive", page, map[string]string{"end_at": "2026-12-13T12:00:01Z"}); ok {
+		t.Fatal("scope change accepted")
+	}
+}
