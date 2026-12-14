@@ -62,3 +62,23 @@ func TestOperationDocsResolveReferencesAndDoNotInventFieldMeaning(t *testing.T) 
 		_ = operationDocumentation(op)
 	}
 }
+
+// The distribution also carries operations absent from the server catalog.
+// Its five shared free-text searches must track the current V4 contract.
+func TestDistributedSearchContracts(t *testing.T) {
+	for op, key := range map[string]string{customersOp: "keyword", ordersOp: "product", plansOp: "keyword", channelsOp: "q", archiveOp: "q"} {
+		var guide struct{ Inputs map[string]map[string]any }
+		if json.Unmarshal([]byte(runAgent(t, 0, "", "docs", "operation", op, "--view", "agent")), &guide) != nil {
+			t.Fatal(op)
+		}
+		schema := guide.Inputs["query."+key]
+		if schema["type"] != "string" || schema["maxLength"] != nil || schema["maxBytes"] != nil {
+			t.Fatal(op, schema)
+		}
+		args := []string{"invoke", op, "--view", "agent", "--dry-run", "--query", key + "=" + strings.Repeat("界", 301)}
+		if op == archiveOp {
+			args = append(args, "--param", "customer_id=42")
+		}
+		runAgent(t, 0, "", args...)
+	}
+}

@@ -1774,7 +1774,7 @@
       "operation": "admin.listAIAssistantPlans",
       "owner": "aiplan",
       "status": "contract_extracted",
-      "constraints": 6,
+      "constraints": 5,
       "runtime": "合同已提取；逐项真实运行/Provider结果另行验收，不由静态扫描证明"
     },
     {
@@ -1949,7 +1949,7 @@
       "operation": "admin.listChannels",
       "owner": "channel",
       "status": "contract_extracted",
-      "constraints": 6,
+      "constraints": 5,
       "runtime": "合同已提取；逐项真实运行/Provider结果另行验收，不由静态扫描证明"
     },
     {
@@ -1984,7 +1984,7 @@
       "operation": "admin.listCustomerMessageArchive",
       "owner": "messagearchive",
       "status": "contract_extracted",
-      "constraints": 10,
+      "constraints": 9,
       "runtime": "合同已提取；逐项真实运行/Provider结果另行验收，不由静态扫描证明"
     },
     {
@@ -2012,7 +2012,7 @@
       "operation": "admin.listCustomers",
       "owner": "customer",
       "status": "contract_extracted",
-      "constraints": 8,
+      "constraints": 7,
       "runtime": "合同已提取；逐项真实运行/Provider结果另行验收，不由静态扫描证明"
     },
     {
@@ -2180,7 +2180,7 @@
       "operation": "admin.listLegacyOrders",
       "owner": "order",
       "status": "contract_extracted",
-      "constraints": 10,
+      "constraints": 9,
       "runtime": "合同已提取；逐项真实运行/Provider结果另行验收，不由静态扫描证明"
     },
     {

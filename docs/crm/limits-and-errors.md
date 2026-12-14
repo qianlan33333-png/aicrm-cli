@@ -5302,8 +5302,6 @@
 
 - **operation_authorization**（，阶段 authorization）：Owner 要求对应身份、操作及资源授权，防止跨主体读取或写入。机器调用管理接口还需独立 CLI 委托；目录和 can-i 不能替代执行时授权。。值 `{"capability":"","csrf_required":false,"identity":"human","required_scope":"read"}`，单位 `authorization`。处理：同一上下文读取 whoami/doctor，核对当前主体、scope、capability 和 CLI 委托；由有权管理员补充对应授权。。可调整性：通过既有授权配置显式调整；不能由请求体自报。。依据：`source_contract_only`。证据：compiled_binding; owner_rechecks_at_execution。
 
-- **schema:query.keyword:maxLength**（query.keyword，阶段 input_validation）：OpenAPI 声明的字段长度；不得把同名字段推断成企微限制。服务端字节/字符口径以对应 Owner 用途规则为准。。值 `200`，单位 `schema_length`。处理：按字段说明准备内容；发送用途同时检查明确的 UTF-8 字节限制。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listAIAssistantPlans/query.keyword/maxLength`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
-
 - **schema:query.status:enum**（query.status，阶段 input_validation）：Owner 只支持列出的格式或业务状态，拒绝无法解释的值。。值 `["pending_review","partially_approved","approved","rejected","dispatching","needs_attention","completed_with_failures","completed"]`，单位 `format`。处理：从现有资源或声明枚举取值，不猜测状态或标识。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listAIAssistantPlans/query.status/enum`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
 
 - **schema:query.cursor:maxLength**（query.cursor，阶段 input_validation）：OpenAPI 声明的字段长度；不得把同名字段推断成企微限制。服务端字节/字符口径以对应 Owner 用途规则为准。。值 `512`，单位 `schema_length`。处理：按字段说明准备内容；发送用途同时检查明确的 UTF-8 字节限制。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listAIAssistantPlans/query.cursor/maxLength`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
@@ -5644,8 +5642,6 @@
 
 - **schema:query.status:enum**（query.status，阶段 input_validation）：Owner 只支持列出的格式或业务状态，拒绝无法解释的值。。值 `["active","inactive","archived"]`，单位 `format`。处理：从现有资源或声明枚举取值，不猜测状态或标识。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listChannels/query.status/enum`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
 
-- **schema:query.q:maxLength**（query.q，阶段 input_validation）：OpenAPI 声明的字段长度；不得把同名字段推断成企微限制。服务端字节/字符口径以对应 Owner 用途规则为准。。值 `200`，单位 `schema_length`。处理：按字段说明准备内容；发送用途同时检查明确的 UTF-8 字节限制。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listChannels/query.q/maxLength`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
-
 错误说明：authentication_required、permission_denied、invalid_request、resource_not_found、version_conflict、rate_limited、service_unavailable、outcome_unknown。
 
 ## admin.listConfigCategories
@@ -5726,8 +5722,6 @@
 
 - **schema:query.staff_user_id:minimum**（query.staff_user_id，阶段 input_validation）：Owner 合同规定的业务值域，防止提交合同之外的数据。。值 `1`，单位 `number`。处理：按对应字段声明修改数值。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listCustomerMessageArchive/query.staff_user_id/minimum`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
 
-- **schema:query.q:maxLength**（query.q，阶段 input_validation）：OpenAPI 声明的字段长度；不得把同名字段推断成企微限制。服务端字节/字符口径以对应 Owner 用途规则为准。。值 `300`，单位 `schema_length`。处理：按字段说明准备内容；发送用途同时检查明确的 UTF-8 字节限制。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listCustomerMessageArchive/query.q/maxLength`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
-
 - **schema:query.after_id:minimum**（query.after_id，阶段 input_validation）：Owner 合同规定的业务值域，防止提交合同之外的数据。。值 `1`，单位 `number`。处理：按对应字段声明修改数值。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listCustomerMessageArchive/query.after_id/minimum`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
 
 错误说明：authentication_required、permission_denied、invalid_request、resource_not_found、version_conflict、rate_limited、service_unavailable、outcome_unknown。
@@ -5777,8 +5771,6 @@
 命令：`aicrm-cli customers customers list`。Owner：customer；身份合同：human；全局规则仍适用。
 
 - **operation_authorization**（，阶段 authorization）：Owner 要求对应身份、操作及资源授权，防止跨主体读取或写入。机器调用管理接口还需独立 CLI 委托；目录和 can-i 不能替代执行时授权。。值 `{"capability":"","csrf_required":false,"identity":"human","required_scope":"read"}`，单位 `authorization`。处理：同一上下文读取 whoami/doctor，核对当前主体、scope、capability 和 CLI 委托；由有权管理员补充对应授权。。可调整性：通过既有授权配置显式调整；不能由请求体自报。。依据：`source_contract_only`。证据：compiled_binding; owner_rechecks_at_execution。
-
-- **schema:query.keyword:maxLength**（query.keyword，阶段 input_validation）：OpenAPI 声明的字段长度；不得把同名字段推断成企微限制。服务端字节/字符口径以对应 Owner 用途规则为准。。值 `200`，单位 `schema_length`。处理：按字段说明准备内容；发送用途同时检查明确的 UTF-8 字节限制。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listCustomers/query.keyword/maxLength`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
 
 - **schema:query.phone:maxLength**（query.phone，阶段 input_validation）：OpenAPI 声明的字段长度；不得把同名字段推断成企微限制。服务端字节/字符口径以对应 Owner 用途规则为准。。值 `11`，单位 `schema_length`。处理：按字段说明准备内容；发送用途同时检查明确的 UTF-8 字节限制。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listCustomers/query.phone/maxLength`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
 
@@ -6143,8 +6135,6 @@
 - **schema:query.customer_id:minimum**（query.customer_id，阶段 input_validation）：Owner 合同规定的业务值域，防止提交合同之外的数据。。值 `1`，单位 `number`。处理：按对应字段声明修改数值。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listLegacyOrders/query.customer_id/minimum`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
 
 - **schema:query.product_id:minimum**（query.product_id，阶段 input_validation）：Owner 合同规定的业务值域，防止提交合同之外的数据。。值 `1`，单位 `number`。处理：按对应字段声明修改数值。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listLegacyOrders/query.product_id/minimum`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
-
-- **schema:query.product:maxLength**（query.product，阶段 input_validation）：OpenAPI 声明的字段长度；不得把同名字段推断成企微限制。服务端字节/字符口径以对应 Owner 用途规则为准。。值 `200`，单位 `schema_length`。处理：按字段说明准备内容；发送用途同时检查明确的 UTF-8 字节限制。。可调整性：接口合同；不能由调用者绕过。配置型字段以当前服务端配置为准。。依据：`api/openapi.yaml#admin.listLegacyOrders/query.product/maxLength`。证据：source_contract; capacity_or_encoding_claims_not_inferred。
 
 错误说明：authentication_required、permission_denied、invalid_request、resource_not_found、version_conflict、rate_limited、service_unavailable、outcome_unknown。
 

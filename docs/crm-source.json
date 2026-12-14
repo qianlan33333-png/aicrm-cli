@@ -2,7 +2,7 @@
   "schema_version": 1,
   "cli_repository": "https://github.com/qianlan33333-png/aicrm-cli.git",
   "source_repository": "https://github.com/qianlan33333-png/AI-CRM-v4.git",
-  "payload_sha256": "6e2e72cfcea93159b38e055004839705908824e2a9d3738a3f9e7ff504138872",
+  "payload_sha256": "6ba51f6478d198d8851d553d7bfdc8ff09a68e5045fef752c557129847e02a06",
   "files": [
     {
       "source": "cmd/aicrm-cli/main.go",
@@ -47,12 +47,12 @@
     {
       "source": "docs/cli/constraint-audit.json",
       "destination": "docs/crm/constraint-audit.json",
-      "sha256": "9c73d5b10ee26f1a5b1e5fc8e40ca0de8883592e07b50c88859e7daa4bd5e8ca"
+      "sha256": "842331ec59e859f8d577e30fd746d850d2a8860291f4dece952a5f863e5c8507"
     },
     {
       "source": "docs/cli/limits-and-errors.md",
       "destination": "docs/crm/limits-and-errors.md",
-      "sha256": "cea865d2c30df2a67f7016f5694bb9d86cd839c189561b2e49e8d7dba086684d"
+      "sha256": "d2c9c2b08a23a568aa9692b592920987918549c61867553234cbe6333bff97bf"
     },
     {
       "source": "docs/cli/rpa-packages.md",
@@ -92,7 +92,7 @@
     {
       "source": "internal/clicatalog/port/catalog.json",
       "destination": "internal/clicatalog/port/catalog.json",
-      "sha256": "441c05ae8a6f26e55bb74ef10f5e6be4e6e658d9ca0dcb51490c95521363167a"
+      "sha256": "1d13ac64121c8160fffceb7a08540286db3b24ba37184c74d1daf6b85261384d"
     },
     {
       "source": "internal/clicatalog/port/constraint_docs.go",
@@ -473,6 +473,13 @@
     "shared_delta": "internal/crmcli/command.go",
     "standalone_base": "a2f8e5dff106f67c5e1522ac3d69171bc77393c2",
     "crm_base": "a7d78499be37c4696eb20fab58eaf50f58ab5b73",
-    "preserved": "Standalone catalog, existing commands and distribution extensions remain at their original baseline. File checksums describe the distribution."
+    "preserved": "Preserve all distribution operations and extensions. Only the listed query schemas and corresponding constraint docs are refreshed from V4.",
+    "query_schema_refresh": {
+      "admin.listCustomers": "keyword",
+      "admin.listLegacyOrders": "product",
+      "admin.listAIAssistantPlans": "keyword",
+      "admin.listChannels": "q",
+      "admin.listCustomerMessageArchive": "q"
+    }
   }
 }

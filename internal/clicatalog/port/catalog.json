@@ -19449,7 +19449,6 @@
             "in": "query",
             "name": "keyword",
             "schema": {
-              "maxLength": 200,
               "type": "string"
             }
           },
@@ -21354,7 +21353,6 @@
             "in": "query",
             "name": "q",
             "schema": {
-              "maxLength": 200,
               "type": "string"
             }
           }
@@ -21818,7 +21816,6 @@
             "in": "query",
             "name": "q",
             "schema": {
-              "maxLength": 300,
               "type": "string"
             }
           },
@@ -22108,7 +22105,6 @@
             "in": "query",
             "name": "keyword",
             "schema": {
-              "maxLength": 200,
               "type": "string"
             }
           },
@@ -24182,7 +24178,6 @@
             "in": "query",
             "name": "product",
             "schema": {
-              "maxLength": 200,
               "type": "string"
             }
           },
