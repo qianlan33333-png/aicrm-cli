@@ -336,3 +336,16 @@ func TestAgentArchiveOwnerLimits(t *testing.T) {
 		t.Fatal("scope change accepted")
 	}
 }
+
+func TestAgentCanonicalOwnerIDs(t *testing.T) {
+	for op, key := range map[string]string{customerOp: "customer_id", tagHistoryOp: "customer_id", archiveOp: "customer_id", receiptsOp: "plan_id"} {
+		for _, value := range []string{"01", "+1"} {
+			output := runAgent(t, 2, "", "invoke", op, "--param", key+"="+value, "--view", "agent", "--dry-run")
+			if !strings.Contains(output, "path."+key) {
+				t.Fatal(op, output)
+			}
+		}
+		runAgent(t, 0, "", "invoke", op, "--param", key+"=1", "--view", "agent", "--dry-run")
+	}
+	runAgent(t, 0, "", "invoke", contactsOp, "--param", "channel_id=01", "--view", "agent", "--dry-run")
+}

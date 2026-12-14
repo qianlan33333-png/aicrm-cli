@@ -204,6 +204,9 @@ func agentDescription(op catalog.Operation) map[string]any {
 		if p["required"] == true {
 			spec["required"] = true
 		}
+		if agentCanonicalID(op.ID, loc+"."+name) {
+			spec["canonical_decimal"] = true
+		}
 		fields[loc+"."+name] = spec
 	}
 	if op.ID == refundsOp {

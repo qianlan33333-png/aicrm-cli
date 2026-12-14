@@ -33,6 +33,20 @@ func agentInvalid(op catalog.Operation, field, reason string) error {
 		"inspect": []string{"docs", "operation", op.ID, "--view", "agent"}}}
 }
 
+// Match the customer, archive and AI assistant handlers. Some other
+// numeric fields (for example the channel path) allow decimal padding.
+func agentCanonicalID(op, field string) bool {
+	switch op {
+	case customerOp, tagHistoryOp:
+		return field == "path.customer_id"
+	case archiveOp:
+		return field == "path.customer_id" || field == "query.after_id" || field == "query.staff_user_id"
+	case receiptsOp:
+		return field == "path.plan_id"
+	}
+	return false
+}
+
 func agentValidate(op catalog.Operation, in CallInput) error {
 	b := op.Binding
 	defs := catalog.Load().Schemas
@@ -67,7 +81,7 @@ func agentValidate(op catalog.Operation, in CallInput) error {
 			if err != nil {
 				return agentInvalid(op, field, "expected integer")
 			}
-			if op.ID == archiveOp && (name == "customer_id" || name == "after_id" || name == "staff_user_id") && strconv.FormatInt(n, 10) != v {
+			if agentCanonicalID(op.ID, field) && strconv.FormatInt(n, 10) != v {
 				return agentInvalid(op, field, "use canonical decimal digits for the ID")
 			}
 			if reason := agentBounds(n, s, "minimum", "maximum"); reason != "" {
